@@ -1,0 +1,6 @@
+flask
+flask-cors
+werkzeug
+PyJWT
+psycopg[binary]
+psycopg-pool
