@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Navbar from '../components/Navbar'
 import SuggestInput from '../components/SuggestInput'
 import { apiGetEntries, apiUpdateEntry, apiDeleteEntry, apiMachines } from '../api'
@@ -21,6 +21,42 @@ export default function AllEntries() {
 
   const [deletingId, setDeletingId] = useState(null)
   const [deleteError, setDeleteError] = useState('')
+
+  // ---- UI only: horizontal scrolling helpers for the entries table ----
+  const scrollRef = useRef(null)
+  const [isPanning, setIsPanning] = useState(false)
+
+  const scrollTableBy = (dx) => {
+    if (scrollRef.current) scrollRef.current.scrollBy({ left: dx, behavior: 'smooth' })
+  }
+  const scrollTableTo = (left) => {
+    if (scrollRef.current) scrollRef.current.scrollTo({ left, behavior: 'smooth' })
+  }
+
+  // Click-and-drag to pan the table (ignored on buttons / inputs / links)
+  const handlePanStart = (e) => {
+    if (e.button !== 0) return
+    if (e.target.closest('button, input, select, textarea, a')) return
+    const el = scrollRef.current
+    if (!el) return
+    const startX = e.clientX, startY = e.clientY
+    const startLeft = el.scrollLeft, startTop = el.scrollTop
+    let moved = false
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX, dy = ev.clientY - startY
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return
+      if (!moved) { moved = true; setIsPanning(true) }
+      el.scrollLeft = startLeft - dx
+      el.scrollTop = startTop - dy
+    }
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      setIsPanning(false)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
 
   const fetchEntries = () => {
     setLoading(true)
@@ -172,8 +208,9 @@ export default function AllEntries() {
 
   return (
     <>
+      <div className="entries-layout">
       <Navbar />
-      <div className="container">
+      <div className="container container-wide">
         <div className="page-title">All Entries</div>
         <div className="page-subtitle">
           {loading ? 'Loading records...' : `${filteredRows.length} record(s) matching`}
@@ -191,29 +228,40 @@ export default function AllEntries() {
           {activeSearch && (
             <button className="btn btn-outline" onClick={handleClearSearch}>Clear</button>
           )}
+          <div className="scroll-btns">
+            <button type="button" className="btn btn-outline" title="Jump to first column" onClick={() => scrollTableTo(0)}>⏮</button>
+            <button type="button" className="btn btn-outline" title="Scroll left" onClick={() => scrollTableBy(-450)}>◀</button>
+            <button type="button" className="btn btn-outline" title="Scroll right" onClick={() => scrollTableBy(450)}>▶</button>
+            <button type="button" className="btn btn-outline" title="Jump to last column" onClick={() => scrollTableTo(99999)}>⏭</button>
+          </div>
         </div>
 
         {deleteError && <div className="error-banner">{deleteError}</div>}
 
         {filteredRows.length === 0
           ? <div className="card empty-state">No entries found.</div>
-          : <div className="table-wrap"><table>
+          : <div
+            className={'entries-scroll' + (isPanning ? ' panning' : '')}
+            ref={scrollRef}
+            tabIndex={0}
+            onMouseDown={handlePanStart}
+          ><table className="entries-table">
             <thead><tr>
               <th>Invoice No</th><th>Date</th><th>Machine</th><th>Job</th>
-              <th>Description</th><th>Pcs</th><th>Weight</th><th>Wastage</th>
+              <th className="col-desc">Description</th><th>Pcs</th><th>Weight</th><th>Wastage</th>
               <th>Operator</th><th>Helper</th><th>Processed By</th><th>Shift</th>
-              <th>Actions</th>
+              <th className="col-actions">Actions</th>
             </tr></thead>
             <tbody>
               {filteredRows.map(r => (
                 <tr key={r.id}>
                   <td>{r.invoice_number || '-'}</td><td>{r.entry_date}</td>
                   <td>{r.machine}</td><td>{r.job}</td>
-                  <td>{r.description || '-'}</td><td>{r.pcs || '-'}</td>
+                  <td className="col-desc">{r.description || '-'}</td><td>{r.pcs || '-'}</td>
                   <td>{r.weight || '-'}</td><td>{r.wastage || '-'}</td>
                   <td>{r.operator}</td><td>{r.helper || '-'}</td>
                   <td>{r.processed_by || '-'}</td><td>{r.shift || '-'}</td>
-                  <td>
+                  <td className="col-actions">
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <button className="btn btn-outline" style={{ padding: '5px 10px', fontSize: '13px' }} onClick={() => startEdit(r)}>
                         ✏️ Edit
@@ -233,6 +281,7 @@ export default function AllEntries() {
             </tbody>
           </table></div>
         }
+      </div>
       </div>
 
       {editingRow && (
