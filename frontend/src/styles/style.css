@@ -216,3 +216,27 @@ tbody tr:hover { background: #fafbfc; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+
+
+/* ===== ALL ENTRIES PAGE ONLY (UI layout, no data/logic impact) ===== */
+.entries-layout { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.entries-layout > .navbar { flex-shrink: 0; }
+.container.container-wide { max-width: none; width: 100%; margin: 16px 0 0; padding: 0 20px 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.container-wide .page-subtitle { margin-bottom: 12px; }
+.container-wide .search-bar { flex-shrink: 0; align-items: center; }
+.scroll-btns { display: flex; gap: 6px; margin-left: 8px; }
+.scroll-btns .btn { padding: 8px 12px; }
+
+.entries-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; outline: none; }
+.entries-scroll.panning { cursor: grabbing; user-select: none; }
+.entries-scroll:focus-visible { border-color: var(--accent); }
+.entries-table { width: max-content; min-width: 100%; overflow: visible; border-radius: 0; }
+.entries-table thead th { position: sticky; top: 0; z-index: 2; }
+
+.entries-table td.col-desc { white-space: normal; min-width: 220px; max-width: 360px; overflow-wrap: anywhere; }
+
+/* Edit / Delete stay pinned to the right edge while scrolling sideways */
+.entries-table th.col-actions, .entries-table td.col-actions { position: sticky; right: 0; box-shadow: -6px 0 6px -6px rgba(0,0,0,.18); }
+.entries-table td.col-actions { background: var(--card); z-index: 1; }
+.entries-table th.col-actions { background: #f6f8fa; z-index: 3; }
+.entries-table tbody tr:hover td.col-actions { background: #fafbfc; }
